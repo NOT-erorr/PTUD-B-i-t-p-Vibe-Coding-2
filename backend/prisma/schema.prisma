@@ -1,0 +1,117 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  LIBRARIAN
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum CopyStatus {
+  AVAILABLE
+  BORROWED
+  DAMAGED
+}
+
+enum BorrowStatus {
+  ACTIVE
+  RETURNED
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  username  String   @unique
+  password  String
+  fullName  String   @map("full_name")
+  role      Role     @default(LIBRARIAN)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  borrowRecords BorrowRecord[]
+
+  @@map("users")
+}
+
+model Reader {
+  id        Int      @id @default(autoincrement())
+  fullName  String   @map("full_name")
+  className String   @map("class_name")
+  dob       DateTime
+  gender    Gender
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  borrowRecords BorrowRecord[]
+
+  @@map("readers")
+}
+
+model Category {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  bookTitles BookTitle[]
+
+  @@map("categories")
+}
+
+model BookTitle {
+  id         Int      @id @default(autoincrement())
+  name       String
+  author     String
+  publisher  String
+  pages      Int
+  size       String?
+  categoryId Int      @map("category_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  category Category   @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  copies   BookCopy[]
+
+  @@map("book_titles")
+}
+
+model BookCopy {
+  id          Int        @id @default(autoincrement())
+  bookTitleId Int        @map("book_title_id")
+  status      CopyStatus @default(AVAILABLE)
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+
+  bookTitle     BookTitle      @relation(fields: [bookTitleId], references: [id], onDelete: Cascade)
+  borrowRecords BorrowRecord[]
+
+  @@map("book_copies")
+}
+
+model BorrowRecord {
+  id          Int          @id @default(autoincrement())
+  readerId    Int          @map("reader_id")
+  copyId      Int          @map("copy_id")
+  librarianId Int          @map("librarian_id")
+  borrowDate  DateTime     @default(now()) @map("borrow_date")
+  returnDate  DateTime?    @map("return_date")
+  status      BorrowStatus @default(ACTIVE)
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+
+  reader    Reader   @relation(fields: [readerId], references: [id], onDelete: Restrict)
+  copy      BookCopy @relation(fields: [copyId], references: [id], onDelete: Restrict)
+  librarian User     @relation(fields: [librarianId], references: [id], onDelete: Restrict)
+
+  @@map("borrow_records")
+}
